@@ -17,10 +17,13 @@ const schema = `CREATE TABLE scheduler (
 );
 CREATE INDEX scheduler_data_index ON scheduler(date);`
 
-var db *sql.DB
+type Database struct {
+	db *sql.DB
+}
 
-func Init(dbFile string) error {
+var DB *Database
 
+func Init(dbFile string) (*Database, error) {
 	_, err := os.Stat(dbFile)
 
 	var install bool
@@ -28,22 +31,24 @@ func Init(dbFile string) error {
 		install = true
 	}
 
-	db, err = sql.Open("sqlite", dbFile)
+	db, err := sql.Open("sqlite", dbFile)
 	if err != nil {
-		return fmt.Errorf("db open error")
+		return nil, fmt.Errorf("db open error: %w", err)
 	}
 
 	if install {
 		_, err = db.Exec(schema)
-		return fmt.Errorf("db execute error")
+		if err != nil {
+			return nil, fmt.Errorf("db execute error: %w", err)
+		}
 	}
 
-	return nil
+	return &Database{db: db}, nil
 }
 
-func Close() error {
-	if db != nil {
-		return db.Close()
+func (d *Database) Close() error {
+	if d.db != nil {
+		return d.db.Close()
 	}
 	return nil
 }

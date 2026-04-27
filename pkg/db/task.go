@@ -5,6 +5,8 @@ import (
 	"strconv"
 )
 
+const TasksMaxLimit = 50
+
 type Task struct {
 	ID      int64  `db:"id" json:"id,string"`
 	Date    string `db:"date" json:"date"`
@@ -13,12 +15,12 @@ type Task struct {
 	Repeat  string `db:"repeat" json:"repeat"`
 }
 
-func AddTask(task *Task) (int64, error) {
+func AddTask(dtbs *Database, task *Task) (int64, error) {
 	var id int64
 
 	query := `INSERT INTO scheduler (date, title, comment, repeat) VALUES (?, ?, ?, ?)`
 
-	res, err := db.Exec(query, task.Date, task.Title, task.Comment, task.Repeat)
+	res, err := dtbs.db.Exec(query, task.Date, task.Title, task.Comment, task.Repeat)
 	if err != nil {
 		return 0, fmt.Errorf("db execute error")
 	}
@@ -29,10 +31,10 @@ func AddTask(task *Task) (int64, error) {
 	return id, nil
 }
 
-func Tasks(limit int) ([]*Task, error) {
+func Tasks(dtbs *Database, limit int) ([]*Task, error) {
 	query := `SELECT id, date, title, comment, repeat FROM scheduler ORDER BY date ASC LIMIT ?`
 
-	rows, err := db.Query(query, limit)
+	rows, err := dtbs.db.Query(query, limit)
 	if err != nil {
 		return nil, fmt.Errorf("db query error")
 	}
@@ -57,21 +59,21 @@ func Tasks(limit int) ([]*Task, error) {
 	return tasks, nil
 }
 
-func GetTask(id string) (*Task, error) {
+func GetTask(dtbs *Database, id string) (*Task, error) {
 	query := `SELECT id, date, title, comment, repeat FROM scheduler WHERE id = ?`
 	i, _ := strconv.ParseInt(id, 10, 64)
 	var task Task
-	err := db.QueryRow(query, i).Scan(&task.ID, &task.Date, &task.Title, &task.Comment, &task.Repeat)
+	err := dtbs.db.QueryRow(query, i).Scan(&task.ID, &task.Date, &task.Title, &task.Comment, &task.Repeat)
 	if err != nil {
 		return nil, fmt.Errorf("get task error")
 	}
 	return &task, nil
 }
 
-func UpdateTask(task *Task) error {
+func UpdateTask(dtbs *Database, task *Task) error {
 	query := `UPDATE scheduler SET date = ?, title = ?, comment = ?, repeat = ? WHERE id = ?`
 
-	result, err := db.Exec(query, task.Date, task.Title, task.Comment, task.Repeat, task.ID)
+	result, err := dtbs.db.Exec(query, task.Date, task.Title, task.Comment, task.Repeat, task.ID)
 	if err != nil {
 		return fmt.Errorf("db execute error")
 	}
@@ -88,10 +90,10 @@ func UpdateTask(task *Task) error {
 	return nil
 }
 
-func DeleteTask(id string) error {
+func DeleteTask(dtbs *Database, id string) error {
 	query := `DELETE FROM scheduler WHERE id = ?`
 
-	result, err := db.Exec(query, id)
+	result, err := dtbs.db.Exec(query, id)
 	if err != nil {
 		return fmt.Errorf("db execute error")
 	}
@@ -108,10 +110,10 @@ func DeleteTask(id string) error {
 	return nil
 }
 
-func UpdateDate(nextDate string, id string) error {
+func UpdateDate(dtbs *Database, nextDate string, id string) error {
 	query := `UPDATE scheduler SET date = ? WHERE id = ?`
 
-	result, err := db.Exec(query, nextDate, id)
+	result, err := dtbs.db.Exec(query, nextDate, id)
 	if err != nil {
 		return fmt.Errorf("db execute error")
 	}

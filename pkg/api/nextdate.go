@@ -64,7 +64,7 @@ func afterNow(date, now time.Time) bool {
 
 func nextDayHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
-		w.WriteHeader(http.StatusMethodNotAllowed)
+		writeJSONError(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
@@ -79,22 +79,21 @@ func nextDayHandler(w http.ResponseWriter, r *http.Request) {
 		var err error
 		now, err = time.Parse(dateFormat, nowStr)
 		if err != nil {
-			writeJSONError(w, "invalid date format")
+			writeJSONError(w, "invalid date format", http.StatusBadRequest)
 			return
 		}
 	}
 
 	if dateStr == "" {
-		writeJSONError(w, "no date")
+		writeJSONError(w, "no date", http.StatusBadRequest)
 		return
 	}
 
 	nextDateStr, err := NextDate(now, dateStr, repeat)
 	if err != nil {
-		writeJSONError(w, "nextdate error"+err.Error())
+		writeJSONError(w, "nextdate error"+err.Error(), http.StatusBadRequest)
 		return
 	}
 
-	w.WriteHeader(http.StatusOK)
-	fmt.Fprintf(w, "%s", nextDateStr)
+	writeJSON(w, nextDateStr, http.StatusOK)
 }

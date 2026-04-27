@@ -6,21 +6,19 @@ import (
 	"Go_final_project/pkg/db"
 )
 
-const maxLimit = 50
-
 type TasksResp struct {
 	Tasks []*db.Task `json:"tasks"`
 }
 
 func tasksHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
-		writeJSONError(w, "method not allowed")
+		writeJSONError(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
-	tasks, err := db.Tasks(maxLimit)
+	tasks, err := db.Tasks(db.DB, db.TasksMaxLimit)
 	if err != nil {
-		writeJSONError(w, "get tasks error"+err.Error())
+		writeJSONError(w, "get tasks error"+err.Error(), http.StatusBadRequest)
 		return
 	}
 
@@ -30,5 +28,5 @@ func tasksHandler(w http.ResponseWriter, r *http.Request) {
 
 	writeJSON(w, TasksResp{
 		Tasks: tasks,
-	})
+	}, http.StatusOK)
 }

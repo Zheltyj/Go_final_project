@@ -12,7 +12,7 @@ import (
 
 func addTaskHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONError(w, "method not allowed")
+		writeJSONError(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
@@ -20,30 +20,30 @@ func addTaskHandler(w http.ResponseWriter, r *http.Request) {
 
 	err := json.NewDecoder(r.Body).Decode(&task)
 	if err != nil {
-		writeJSONError(w, "decode error")
+		writeJSONError(w, "decode error", http.StatusBadRequest)
 		return
 	}
 
 	if strings.TrimSpace(task.Title) == "" {
-		writeJSONError(w, "no title")
+		writeJSONError(w, "no title", http.StatusBadRequest)
 		return
 	}
 
 	err = checkDate(&task)
 	if err != nil {
-		writeJSONError(w, err.Error())
+		writeJSONError(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
-	id, err := db.AddTask(&task)
+	id, err := db.AddTask(db.DB, &task)
 	if err != nil {
-		writeJSONError(w, "add task error")
+		writeJSONError(w, "add task error", http.StatusInternalServerError)
 		return
 	}
 
 	writeJSON(w, map[string]any{
 		"id": id,
-	})
+	}, http.StatusOK)
 }
 
 func checkDate(task *db.Task) error {
